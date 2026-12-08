@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трекер привычек</title>
+<style>
+  :root {
+    --bg: #fbf7f2;
+    --bg-2: #f3eee6;
+    --card: #fffdfb;
+    --card-2: #f8f4ee;
+    --text: #4f5a4d;
+    --muted: #7a8578;
+    --accent: #8faa8a;
+    --accent-dark: #6f8f72;
+    --accent-soft: #e7efe4;
+    --border: #e6ddd2;
+    --done: #9fc3a2;
+    --skipped: #d8d2ca;
+    --blocked: #efeae3;
+    --today: #d8b9a8;
+    --danger: #b07a7a;
+    --shadow: 0 8px 24px rgba(111, 143, 114, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Trebuchet MS", "Segoe UI", "Gill Sans", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%239bb39a' stroke-width='1.2' opacity='0.42'%3E%3Cpath d='M30 70c18-28 40-34 58-18-10 24-30 38-58 18Z'/%3E%3Cpath d='M88 52c-8 14-24 24-46 24'/%3E%3Cpath d='M150 42c10-20 28-30 46-24-4 18-20 34-46 24Z'/%3E%3Cpath d='M196 18c-10 10-24 18-40 20'/%3E%3Cpath d='M34 170c8-24 26-36 52-30-6 22-24 36-52 30Z'/%3E%3Cpath d='M86 140c-10 16-28 28-52 30'/%3E%3Cpath d='M154 170c16-18 34-22 52-10-8 20-24 30-52 10Z'/%3E%3Cpath d='M206 160c-10 8-24 14-42 14'/%3E%3Ccircle cx='118' cy='118' r='2.2' fill='%23d7c4bc' stroke='none'/%3E%3Ccircle cx='18' cy='118' r='1.8' fill='%23d7c4bc' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+      linear-gradient(180deg, #fcf9f5 0%, #f5f1ea 100%);
+    background-attachment: fixed;
+  }
+  header {
+    padding: 28px 20px 10px;
+    max-width: 760px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 600;
+    color: #6f836d;
+    letter-spacing: 0.5px;
+  }
+  header h1::before, header h1::after {
+    content: " ? ";
+    color: #b8c9b2;
+    font-size: 0.8em;
+    font-weight: 400;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 16px 20px 120px;
+  }
+  .empty {
+    text-align: center;
+    padding: 64px 20px;
+    color: var(--muted);
+    background: rgba(255,253,251,0.78);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+  }
+  .empty p { font-size: 20px; margin: 0 0 24px; }
+  .fab {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 2px solid #eef3ec;
+    background: #9ab59a;
+    color: #fffaf6;
+    font-size: 32px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(127, 159, 134, 0.28);
+  }
+  .fab:hover { background: var(--accent-dark); }
+  .list { display: grid; gap: 14px; }
+  .habit {
+    display: flex;
+    align-items: stretch;
+    background: rgba(255,253,251,0.9);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .habit-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    text-align: left;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  .habit-title { font-size: 20px; font-weight: 700; color: #5f6f5d; }
+  .habit-meta { color: var(--muted); font-size: 14px; }
+  .habit-done {
+    border: none;
+    border-left: 1px solid var(--border);
+    background: #edf3ea;
+    color: #6a846c;
+    font-weight: 700;
+    padding: 0 18px;
+    cursor: pointer;
+    min-width: 132px;
+  }
+  .habit-done:hover { background: #e3ece0; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .toolbar strong { flex: 1; text-align: center; font-size: 20px; color: #6b7f69; }
+  .toolbar button {
+    border: 1px solid var(--border);
+    background: #fffaf7;
+    border-radius: 12px;
+    padding: 9px 14px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    background: rgba(255,253,251,0.92);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .day {
+    aspect-ratio: 1 / 1;
+    border: 1px solid #eee6dc;
+    border-radius: 12px;
+    background: #faf7f3;
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .day:hover { border-color: #bfd0ba; background: #f3f7f1; }
+  .day.done { background: #e6efe3; color: #68806a; border-color: #cfe0cb; }
+  .day.skipped { background: #efebe7; color: #7b7b76; }
+  .day.blocked {
+    background: #f1ece7;
+    color: #c0b8ae;
+    cursor: not-allowed;
+    border-color: #efe8e1;
+  }
+  .day.today { box-shadow: inset 0 0 0 2px var(--today); }
+  .reason-panel {
+    margin-top: 16px;
+    padding: 18px;
+    background: rgba(255,253,251,0.92);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+  .reason-panel p { margin: 0 0 12px; color: var(--muted); }
+  .reason-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .reason-buttons button, .form-actions button {
+    border: 1px solid var(--border);
+    background: #fffaf7;
+    border-radius: 12px;
+    padding: 9px 12px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .reason-buttons button:hover, .form-actions button:hover { background: #f6f2ec; }
+  .stats {
+    background: rgba(255,253,251,0.92);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px;
+    font-size: 16px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    box-shadow: var(--shadow);
+  }
+  .created, .errors {
+    padding: 14px 16px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    background: rgba(255,253,251,0.95);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .errors { color: #a86a6a; border-color: #ecdcdc; background: #fff8f7; }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(107, 116, 101, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+  }
+  .modal-content {
+    width: min(520px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    background: #fffdfb;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 16px 40px rgba(100, 110, 96, 0.16);
+  }
+  .modal-content h2 { margin-top: 0; color: #6f836d; }
+  .modal-content label { display: block; margin-bottom: 14px; font-weight: 600; }
+  .modal-content input[type="text"],
+  .modal-content input[type="time"],
+  .modal-content select {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border: 1px solid #e5dcd2;
+    border-radius: 12px;
+    font: inherit;
+    background: #fffaf7;
+    color: var(--text);
+  }
+  #days-block { display: none; margin-bottom: 14px; }
+  #days-block label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 10px 8px 0;
+    font-weight: 500;
+  }
+  .colors { display: flex; gap: 10px; margin-bottom: 18px; }
+  .colors label { margin: 0; cursor: pointer; }
+  .colors input { position: absolute; opacity: 0; }
+  .colors span {
+    display: block;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(90,90,90,0.08);
+  }
+  .colors input:checked + span { border-color: #8ea78a; transform: scale(1.04); }
+  .form-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .form-actions button[type="submit"] {
+    background: #96b197;
+    border-color: #96b197;
+    color: #fffaf7;
+  }
+  .form-actions button:disabled { opacity: .45; cursor: not-allowed; }
+  #notification-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 100px;
+    transform: translateX(-50%);
+    width: min(520px, calc(100% - 40px));
+    background: #70856f;
+    color: #fffaf7;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 10px 30px rgba(90, 100, 86, 0.28);
+    z-index: 15;
+  }
+  #notification-bar span { flex: 1; }
+  #notification-bar button {
+    border: none;
+    border-radius: 10px;
+    padding: 8px 12px;
+    background: #edf3ea;
+    color: #5f735f;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 20px;
+    transform: translateX(-50%);
+    background: #7a8e79;
+    color: #fffaf7;
+    padding: 10px 16px;
+    border-radius: 12px;
+    z-index: 30;
+    max-width: calc(100% - 40px);
+    box-shadow: 0 8px 20px rgba(90,100,86,0.2);
+  }
+  .auth {
+    max-width: 440px;
+    margin: 24px auto;
+    background: rgba(255,253,251,0.92);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 26px;
+    box-shadow: var(--shadow);
+  }
+  .auth h2 { margin-top: 0; margin-bottom: 8px; color: #6f836d; }
+  .auth p { color: var(--muted); margin-top: 0; line-height: 1.5; }
+  .auth label { display: block; margin-bottom: 14px; font-weight: 600; }
+  .auth input {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border: 1px solid #e5dcd2;
+    border-radius: 12px;
+    font: inherit;
+    background: #fffaf7;
+    color: var(--text);
+  }
+  .auth button, #logout {
+    border: 1px solid #96b197;
+    background: #96b197;
+    color: #fffaf7;
+    border-radius: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+  }
+  .auth button:disabled { opacity: .45; cursor: not-allowed; }
+  .userbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    color: var(--muted);
+    padding: 10px 4px;
+  }
+  .userbar span { flex: 1; }
+  #logout {
+    background: #fffaf7;
+    color: #6a7a68;
+    border-color: var(--border);
+    font-weight: 500;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 600px) {
+    header h1 { font-size: 28px; }
+    .habit { flex-direction: column; }
+    .habit-done { border-left: none; border-top: 1px solid var(--border); padding: 12px 16px; min-width: 0; }
+    .toolbar { flex-wrap: wrap; }
+    .toolbar strong { order: -1; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Трекер привычек</h1></header>
+<main>
+  <div id="auth-screen" class="auth hidden">
+    <h2>Вход</h2>
+    <p>Введите имя и PIN. Если имени ещё нет, аккаунт будет создан.</p>
+    <form id="auth-form">
+      <label>Имя
+        <input id="auth-name" type="text" maxlength="40" autocomplete="username">
+      </label>
+      <label>PIN
+        <input id="auth-pin" type="password" maxlength="32" autocomplete="current-password">
+      </label>
+      <button type="submit" id="auth-submit">Войти / Создать</button>
+    </form>
+  </div>
+  <div id="app-screen" class="hidden">
+    <div class="userbar">
+      <span id="user-name"></span>
+      <button type="button" id="logout">Выйти</button>
+    </div>
+    <div id="screen"></div>
+  </div>
+</main>
+<div id="notification-bar" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <h2>Новая привычка</h2>
+    <form id="habit-form">
+      <label>Название
+        <input id="f-title" type="text" maxlength="40" autocomplete="off">
+      </label>
+      <label>Частота
+        <select id="f-frequency">
+          <option value="daily">daily</option>
+          <option value="weekdays">weekdays</option>
+          <option value="custom_days">custom_days</option>
+        </select>
+      </label>
+      <div id="days-block">
+        <label><input type="checkbox" class="f-day" value="1"> Пн</label>
+        <label><input type="checkbox" class="f-day" value="2"> Вт</label>
+        <label><input type="checkbox" class="f-day" value="4"> Ср</label>
+        <label><input type="checkbox" class="f-day" value="8"> Чт</label>
+        <label><input type="checkbox" class="f-day" value="16"> Пт</label>
+        <label><input type="checkbox" class="f-day" value="32"> Сб</label>
+        <label><input type="checkbox" class="f-day" value="64"> Вс</label>
+      </div>
+      <label>Напоминание
+        <input id="f-reminder" type="time">
+      </label>
+      <div class="colors" id="f-colors">
+        <label><input type="radio" name="color" value="0" checked><span style="background:#9ab59a"></span></label>
+        <label><input type="radio" name="color" value="1"><span style="background:#d8b9a8"></span></label>
+        <label><input type="radio" name="color" value="2"><span style="background:#e6d7a8"></span></label>
+        <label><input type="radio" name="color" value="3"><span style="background:#c9b7d6"></span></label>
+        <label><input type="radio" name="color" value="4"><span style="background:#b8cddd"></span></label>
+        <label><input type="radio" name="color" value="5"><span style="background:#cfc3b5"></span></label>
+      </div>
+      <div class="form-actions">
+        <button type="button" id="cancel">Отмена</button>
+        <button type="submit" id="save" disabled>Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  var screen = document.getElementById("screen");
+  var authScreen = document.getElementById("auth-screen");
+  var appScreen = document.getElementById("app-screen");
+  var authForm = document.getElementById("auth-form");
+  var authName = document.getElementById("auth-name");
+  var authPin = document.getElementById("auth-pin");
+  var userName = document.getElementById("user-name");
+  var logoutButton = document.getElementById("logout");
+  var modal = document.getElementById("modal");
+  var form = document.getElementById("habit-form");
+  var titleInput = document.getElementById("f-title");
+  var frequencyInput = document.getElementById("f-frequency");
+  var reminderInput = document.getElementById("f-reminder");
+  var daysBlock = document.getElementById("days-block");
+  var saveButton = document.getElementById("save");
+  var cancelButton = document.getElementById("cancel");
+  var notificationBar = document.getElementById("notification-bar");
+  var toastBox = document.getElementById("toast");
+
+  var currentView = { type: "list" };
+  var reminderQueue = [];
+  var reminderSeen = new Set();
+  var toastTimer = null;
+  var pollTimer = null;
+
+  function getText(url) {
+    return fetch(url, { cache: "no-store", credentials: "same-origin" }).then(function (response) {
+      return response.text().then(function (text) {
+        return { status: response.status, text: text };
+      });
+    });
+  }
+
+  function postForm(url, params) {
+    var body = new URLSearchParams();
+    Object.keys(params).forEach(function (key) { body.set(key, params[key]); });
+    return fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+      body: body.toString()
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        return { status: response.status, text: text };
+      });
+    });
+  }
+
+  function toast(message) {
+    if (!message) return;
+    toastBox.textContent = message;
+    toastBox.classList.remove("hidden");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastBox.classList.add("hidden");
+    }, 2600);
+  }
+
+  function showAuth() {
+    appScreen.classList.add("hidden");
+    authScreen.classList.remove("hidden");
+    notificationBar.classList.add("hidden");
+    reminderQueue = [];
+    reminderSeen = new Set();
+  }
+
+  function showApp(name) {
+    authScreen.classList.add("hidden");
+    appScreen.classList.remove("hidden");
+    userName.textContent = "Профиль: " + name;
+  }
+
+  function ensureApp(result) {
+    if (result.status === 401) {
+      showAuth();
+      return null;
+    }
+    return result.text;
+  }
+
+  function loadList() {
+    return getText("?action=list").then(function (result) {
+      var htmlText = ensureApp(result);
+      if (htmlText === null) return;
+      screen.innerHTML = htmlText;
+      currentView = { type: "list" };
+    });
+  }
+
+  function loadCalendar(id) {
+    return getText("?action=calendar&id=" + encodeURIComponent(id)).then(function (result) {
+      var htmlText = ensureApp(result);
+      if (htmlText === null) return;
+      screen.innerHTML = htmlText;
+      currentView = { type: "calendar", id: id };
+    });
+  }
+
+  function loadStats(id) {
+    return getText("?action=stats&id=" + encodeURIComponent(id)).then(function (result) {
+      var htmlText = ensureApp(result);
+      if (htmlText === null) return;
+      screen.innerHTML = htmlText;
+      currentView = { type: "stats", id: id };
+    });
+  }
+
+  function refreshCurrent() {
+    if (currentView.type === "calendar" || currentView.type === "stats") {
+      return currentView.type === "calendar"
+        ? loadCalendar(currentView.id)
+        : loadStats(currentView.id);
+    }
+    return loadList();
+  }
+
+  function showReasonPanel(date) {
+    var panel = document.getElementById("reason-panel");
+    if (!panel) return;
+    panel.dataset.date = date;
+    panel.classList.remove("hidden");
+  }
+
+  function hideReasonPanel() {
+    var panel = document.getElementById("reason-panel");
+    if (panel) panel.classList.add("hidden");
+  }
+
+  function handleDay(button) {
+    var id = button.dataset.id;
+    var date = button.dataset.date;
+    var url = "?action=tap&id=" + encodeURIComponent(id) +
+      "&date=" + encodeURIComponent(date) +
+      "&status=" + encodeURIComponent("done");
+    getText(url).then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      if (result.text === "ok") {
+        return loadCalendar(id).then(function () {
+          var updated = screen.querySelector('.day[data-date="' + date + '"]');
+          if (updated && updated.dataset.status === "skipped") {
+            showReasonPanel(date);
+          } else {
+            hideReasonPanel();
+          }
+        });
+      }
+      if (result.text === "blocked") {
+        toast("День вне расписания");
+      } else {
+        toast(result.text);
+      }
+    });
+  }
+
+  function handleSwipe(id) {
+    return getText("?action=swipe&id=" + encodeURIComponent(id)).then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      toast(result.text === "ok" ? "Отмечено сегодня" : result.text);
+      return refreshCurrent();
+    });
+  }
+
+  function handleReason(button) {
+    var panel = button.closest(".reason-panel");
+    var date = panel ? panel.dataset.date : "";
+    if (!date) return;
+    var id = button.dataset.id;
+    var reason = button.dataset.reason;
+    var url = "?action=reason&id=" + encodeURIComponent(id) +
+      "&date=" + encodeURIComponent(date) +
+      "&reason=" + encodeURIComponent(reason);
+    getText(url).then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      if (result.text === "ok") {
+        toast("Причина сохранена");
+        return loadCalendar(id);
+      }
+      toast(result.text);
+    });
+  }
+
+  function updateSaveState() {
+    var hasTitle = titleInput.value.trim().length > 0;
+    var custom = frequencyInput.value === "custom_days";
+    var hasDay = Array.prototype.some.call(
+      document.querySelectorAll(".f-day"),
+      function (box) { return box.checked; }
+    );
+    saveButton.disabled = !hasTitle || (custom && !hasDay);
+  }
+
+  function openModal() {
+    form.reset();
+    titleInput.value = "";
+    frequencyInput.value = "daily";
+    daysBlock.style.display = "none";
+    updateSaveState();
+    modal.classList.remove("hidden");
+    titleInput.focus();
+  }
+
+  function closeModal() {
+    modal.classList.add("hidden");
+  }
+
+  function submitForm(event) {
+    event.preventDefault();
+    if (saveButton.disabled) return;
+    var title = titleInput.value.trim();
+    var frequency = frequencyInput.value;
+    var days = 127;
+    if (frequency === "weekdays") {
+      days = 31;
+    } else if (frequency === "custom_days") {
+      days = 0;
+      Array.prototype.forEach.call(document.querySelectorAll(".f-day"), function (box) {
+        if (box.checked) days += Number(box.value);
+      });
+    }
+    var colorInput = document.querySelector('input[name="color"]:checked');
+    var color = colorInput ? colorInput.value : "0";
+    var url = "?action=create&title=" + encodeURIComponent(title) +
+      "&frequency=" + encodeURIComponent(frequency) +
+      "&days=" + encodeURIComponent(String(days)) +
+      "&reminder_time=" + encodeURIComponent(reminderInput.value) +
+      "&color=" + encodeURIComponent(color);
+    getText(url).then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      var doc = new DOMParser().parseFromString(result.text, "text/html");
+      var error = doc.querySelector(".errors");
+      if (error) {
+        toast(error.textContent.trim());
+        return;
+      }
+      var created = doc.querySelector(".created");
+      toast(created ? created.textContent.trim() : "Создано");
+      closeModal();
+      return loadList();
+    });
+  }
+
+  function showSystemNotification(item) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      var notification = new Notification(item.text, {
+        body: "Нажмите, чтобы отметить сегодня",
+        tag: "habit-" + item.id
+      });
+      notification.onclick = function () {
+        window.focus();
+        markDone(item.id);
+        notification.close();
+      };
+    } catch (error) {
+      /* Some browsers only allow notifications from a service worker. */
+    }
+  }
+
+  function showNextReminder() {
+    if (!reminderQueue.length) {
+      notificationBar.classList.add("hidden");
+      notificationBar.dataset.id = "";
+      return;
+    }
+    var item = reminderQueue[0];
+    notificationBar.innerHTML =
+      "<span></span>" +
+      '<button type="button" data-action="remind-done">Отметить</button>' +
+      '<button type="button" data-action="remind-close" aria-label="Закрыть">×</button>';
+    notificationBar.querySelector("span").textContent = item.text;
+    notificationBar.dataset.id = item.id;
+    notificationBar.classList.remove("hidden");
+    showSystemNotification(item);
+  }
+
+  function enqueueReminder(id, text) {
+    var key = id + "|" + text;
+    if (reminderSeen.has(key)) return;
+    reminderSeen.add(key);
+    reminderQueue.push({ id: id, text: text });
+    if (reminderQueue.length === 1) showNextReminder();
+  }
+
+  function pollReminder() {
+    if (appScreen.classList.contains("hidden")) return;
+    getText("?action=reminder").then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      var doc = new DOMParser().parseFromString(result.text, "text/html");
+      Array.prototype.forEach.call(doc.querySelectorAll(".reminder"), function (node) {
+        var id = node.dataset.id || "";
+        var text = (node.textContent || "").trim();
+        if (id && text) enqueueReminder(id, text);
+      });
+    }).catch(function () {
+      /* The server may be restarting; the next poll retries. */
+    });
+  }
+
+  function markDone(id) {
+    if (!id) return;
+    getText("?action=swipe&id=" + encodeURIComponent(id)).then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      toast(result.text === "ok" ? "Отмечено сегодня" : result.text);
+      reminderQueue.shift();
+      showNextReminder();
+      return refreshCurrent();
+    });
+  }
+
+  function ensureNotificationPermission() {
+    if (!("Notification" in window)) return;
+    if (Notification.permission !== "default") return;
+    if (localStorage.getItem("habitNotificationAsked") === "1") return;
+    localStorage.setItem("habitNotificationAsked", "1");
+    try {
+      Notification.requestPermission();
+    } catch (error) {
+      /* Permission can be requested only from a user gesture in some browsers. */
+    }
+  }
+
+  authForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = authName.value.trim();
+    var pin = authPin.value;
+    if (name.length < 2 || pin.length < 4) {
+      toast("Имя от 2 символов, PIN от 4");
+      return;
+    }
+    postForm("/login", { name: name, pin: pin }).then(function (result) {
+      if (result.status !== 200) {
+        toast(result.text || "Ошибка входа");
+        return;
+      }
+      var returnedName = result.text.indexOf("ok:") === 0 ? result.text.slice(3) : name;
+      authPin.value = "";
+      showApp(returnedName);
+      loadList();
+    }).catch(function () {
+      toast("Не удалось войти");
+    });
+  });
+
+  logoutButton.addEventListener("click", function () {
+    postForm("/logout", {}).then(function () {
+      showAuth();
+      screen.innerHTML = "";
+      toast("Вы вышли");
+    });
+  });
+
+  screen.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-action]");
+    if (!button || !screen.contains(button)) return;
+    var action = button.dataset.action;
+    if (action === "new") openModal();
+    else if (action === "back") loadList();
+    else if (action === "calendar") loadCalendar(button.dataset.id);
+    else if (action === "stats") loadStats(button.dataset.id);
+    else if (action === "day") handleDay(button);
+    else if (action === "swipe") handleSwipe(button.dataset.id);
+    else if (action === "reason") handleReason(button);
+    else if (action === "reason-close") hideReasonPanel();
+  });
+
+  notificationBar.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-action]");
+    if (!button) return;
+    if (button.dataset.action === "remind-done") {
+      markDone(notificationBar.dataset.id);
+    } else if (button.dataset.action === "remind-close") {
+      reminderQueue.shift();
+      showNextReminder();
+    }
+  });
+
+  titleInput.addEventListener("input", updateSaveState);
+  frequencyInput.addEventListener("change", function () {
+    daysBlock.style.display = frequencyInput.value === "custom_days" ? "block" : "none";
+    updateSaveState();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".f-day"), function (box) {
+    box.addEventListener("change", updateSaveState);
+  });
+  form.addEventListener("submit", submitForm);
+  cancelButton.addEventListener("click", closeModal);
+  modal.addEventListener("click", function (event) {
+    if (event.target === modal) closeModal();
+  });
+
+  document.addEventListener("pointerdown", ensureNotificationPermission, { once: true });
+  window.addEventListener("load", function () {
+    getText("/me").then(function (result) {
+      if (result.status === 200 && result.text.indexOf("ok:") === 0) {
+        showApp(result.text.slice(3));
+        loadList();
+      } else {
+        showAuth();
+      }
+    }).catch(function () {
+      showAuth();
+    });
+    if (!pollTimer) {
+      pollTimer = setInterval(pollReminder, 15000);
+      setTimeout(pollReminder, 700);
+    }
+  });
+})();
+</script>
+</body>
+</html>
